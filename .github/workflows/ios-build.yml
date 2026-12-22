@@ -61,7 +61,8 @@ jobs:
 
       - name: Show compiler errors
         if: failure()
-        run: grep -E -A 6 '(error|fatal error): ' xcodebuild.log | cut -c1-600 | head -n 150 || true
+        run: |
+          grep -E -A 6 '(error|fatal error): ' xcodebuild.log | cut -c1-600 | head -n 150 || true
 
       # Installers read each part's entitlements from its signature, so the widget's shared
       # App Group only survives if the app is signed on the spot ("-") before packaging.
