@@ -1,0 +1,29 @@
+diff --git a/node_modules/expo-widgets/ios/WidgetsStorage.swift b/node_modules/expo-widgets/ios/WidgetsStorage.swift
+index 86f9d6c..cf07650 100644
+--- a/node_modules/expo-widgets/ios/WidgetsStorage.swift
++++ b/node_modules/expo-widgets/ios/WidgetsStorage.swift
+@@ -1,5 +1,23 @@
++import Foundation
++
+ public enum WidgetsStorage {
+-  public static var appGroupIdentifier: String? = Bundle.main.object(forInfoDictionaryKey: "ExpoWidgetsAppGroupIdentifier") as? String
++  public static var appGroupIdentifier: String? = resolveAppGroupIdentifier()
++
++  // Downtime patch: AltStore and SideStore re-sign the app with a renamed App Group
++  // (the original name plus the team ID) and list it under ALTAppGroups. Use whichever
++  // group this copy of the app was really given.
++  private static func resolveAppGroupIdentifier() -> String? {
++    guard let configured = Bundle.main.object(forInfoDictionaryKey: "ExpoWidgetsAppGroupIdentifier") as? String else {
++      return nil
++    }
++    let renamed = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? [])
++      .filter { $0.hasPrefix(configured) }
++    let usable = ([configured] + renamed).first {
++      FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
++    }
++    return usable ?? configured
++  }
++
+   static let defaults = UserDefaults(suiteName: appGroupIdentifier)
+ 
+   static func set(_ value: [String: Any], forKey key: String) {
