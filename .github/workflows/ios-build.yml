@@ -17,7 +17,7 @@ on:
       runner:
         description: macOS runner (switch if one pool is stuck in the queue)
         type: choice
-        options: [macos-latest, macos-15-intel]
+        options: [macos-latest, macos-26-intel]
         default: macos-latest
   push:
     tags: ['v*'] # tags build a release
@@ -57,7 +57,11 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tail -n 200
+            build | tee xcodebuild.log | tail -n 40
+
+      - name: Show compiler errors
+        if: failure()
+        run: grep -E -A 6 '(error|fatal error): ' xcodebuild.log | cut -c1-600 | head -n 150 || true
 
       # Installers read each part's entitlements from its signature, so the widget's shared
       # App Group only survives if the app is signed on the spot ("-") before packaging.
