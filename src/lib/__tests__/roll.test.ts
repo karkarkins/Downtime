@@ -1,57 +1,72 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { eligibleActivities, parseSource, pickActivity } from '../roll';
+import { eligibleActivities, parseSource, pickSuggestion } from '../roll';
 import type { Activity } from '../types';
 
-const make = (id: string, location: Activity['location'], archived = false): Activity => ({
+const make = (id: string, details: Partial<Activity> = {}): Activity => ({
   id,
   name: id,
   emoji: '✨',
-  location,
-  archived,
+  location: 'anywhere',
+  minutes: 30,
+  energy: 'medium',
+  firstStep: '',
+  upNext: [],
+  archived: false,
   createdAt: 0,
+  ...details,
 });
 
-const drums = make('drums', 'home');
-const walk = make('walk', 'anywhere');
-const old = make('old', 'anywhere', true);
-const all = [drums, walk, old];
+const drums = make('drums', { location: 'home' });
+const walk = make('walk', { minutes: 10 });
+const read = make('read');
+const old = make('old', { archived: true });
 
 describe('eligibleActivities', () => {
+  const all = [drums, walk, read, old];
+
   it('excludes archived activities', () => {
-    expect(eligibleActivities(all, { source: 'manual', atHome: true })).toEqual([drums, walk]);
+    expect(eligibleActivities(all, { atHome: true })).toEqual([drums, walk, read]);
   });
 
-  it('hides home-only activities when away', () => {
-    expect(eligibleActivities(all, { source: 'manual', atHome: false })).toEqual([walk]);
-    expect(eligibleActivities(all, { source: 'tiktok', atHome: false })).toEqual([walk]);
+  it('hides home-only activities when out', () => {
+    expect(eligibleActivities(all, { atHome: false })).toEqual([walk, read]);
   });
 
-  it('allows home-only activities for location triggers even if not marked home yet', () => {
-    expect(eligibleActivities(all, { source: 'leaving-work', atHome: false })).toEqual([drums, walk]);
-    expect(eligibleActivities(all, { source: 'arrived-home', atHome: false })).toEqual([drums, walk]);
+  it('hides activities that take longer than you have', () => {
+    expect(eligibleActivities(all, { atHome: true, minutes: 10 })).toEqual([walk]);
+    expect(eligibleActivities(all, { atHome: true, minutes: 30 })).toEqual([drums, walk, read]);
   });
 });
 
-describe('pickActivity', () => {
-  it('returns undefined for an empty list', () => {
-    expect(pickActivity([])).toBeUndefined();
+describe('pickSuggestion', () => {
+  it('has nothing to suggest once everything has been seen', () => {
+    expect(pickSuggestion([])).toBeUndefined();
+    expect(pickSuggestion([drums], { seen: ['drums'] })).toBeUndefined();
   });
 
-  it('never repeats the previous pick when there is another option', () => {
-    for (let i = 0; i < 50; i++) {
-      expect(pickActivity([drums, walk], 'drums')).toBe(walk);
+  it('never repeats within a roll', () => {
+    for (const random of [0, 0.5, 0.99]) {
+      expect(
+        pickSuggestion([drums, walk, read], { seen: ['drums', 'read'] }, () => random)?.activity,
+      ).toBe(walk);
     }
   });
 
-  it('allows a repeat when it is the only option', () => {
-    expect(pickActivity([drums], 'drums')).toBe(drums);
+  it("avoids last time's activity unless it is the only one left", () => {
+    expect(pickSuggestion([drums, walk], { lastId: 'drums' }, () => 0)?.activity).toBe(walk);
+    expect(pickSuggestion([drums], { lastId: 'drums' })?.activity).toBe(drums);
   });
 
   it('can land on every candidate', () => {
-    const three = [drums, walk, make('read', 'anywhere')];
-    expect(pickActivity(three, undefined, () => 0)).toBe(three[0]);
-    expect(pickActivity(three, undefined, () => 0.99)).toBe(three[2]);
+    expect(pickSuggestion([drums, walk, read], {}, () => 0)?.activity).toBe(drums);
+    expect(pickSuggestion([drums, walk, read], {}, () => 0.99)?.activity).toBe(read);
+  });
+
+  it('names something from the up next list when there is one', () => {
+    const anime = make('anime', { upNext: ['Frieren', 'Mushishi'] });
+    expect(pickSuggestion([anime], {}, () => 0.99)).toEqual({ activity: anime, pick: 'Mushishi' });
+    expect(pickSuggestion([walk])).toEqual({ activity: walk });
   });
 });
 

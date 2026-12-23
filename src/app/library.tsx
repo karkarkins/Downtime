@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { describeActivity } from '@/lib/format';
 import type { Activity } from '@/lib/types';
 import { useDowntime } from '@/store/store';
 
@@ -57,7 +58,7 @@ function ActivityRow({ activity }: { activity: Activity }) {
         <View style={styles.flex}>
           <ThemedText>{activity.name}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {activity.location === 'home' ? 'At home' : 'Anywhere'}
+            {activity.location === 'home' ? 'At home' : 'Anywhere'} · {describeActivity(activity)}
             {activity.archived ? ' · archived' : ''}
           </ThemedText>
         </View>

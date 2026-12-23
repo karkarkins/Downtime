@@ -4,6 +4,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { timeAgo } from '@/lib/format';
+import { weeklyPauses } from '@/lib/pauses';
 import type { LogStatus, TriggerSource } from '@/lib/types';
 import { useActivityMap, useDowntime } from '@/store/store';
 
@@ -24,6 +25,7 @@ const SOURCE_LABEL: Record<TriggerSource, string> = {
 export default function HistoryScreen() {
   const log = useDowntime((s) => s.log);
   const activityMap = useActivityMap();
+  const week = weeklyPauses(useDowntime((s) => s.pauses));
 
   const doneCounts = new Map<string, number>();
   for (const e of log) {
@@ -41,8 +43,16 @@ export default function HistoryScreen() {
         <ThemedView type="backgroundElement" style={styles.summary}>
           <ThemedText type="subtitle">{totalDone}</ThemedText>
           <ThemedText themeColor="textSecondary">
-            {totalDone === 1 ? 'thing done instead of scrolling' : 'things done instead of scrolling'}
+            {totalDone === 1
+              ? 'thing done instead of scrolling'
+              : 'things done instead of scrolling'}
           </ThemedText>
+          {week.total > 0 && (
+            <ThemedText themeColor="textSecondary">
+              This week, {week.away} of {week.total} {week.total === 1 ? 'pause' : 'pauses'} ended
+              in something other than scrolling.
+            </ThemedText>
+          )}
           {top.map(([activityId, count]) => {
             const a = activityMap.get(activityId);
             return (
@@ -67,7 +77,10 @@ export default function HistoryScreen() {
           <View style={styles.entry}>
             <ThemedText style={styles.emoji}>{a?.emoji ?? '❔'}</ThemedText>
             <View style={styles.flex}>
-              <ThemedText>{a?.name ?? 'Deleted activity'}</ThemedText>
+              <ThemedText>
+                {a?.name ?? 'Deleted activity'}
+                {item.pick ? `: ${item.pick}` : ''}
+              </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {STATUS_LABEL[item.status]} · {SOURCE_LABEL[item.source]} · {timeAgo(item.rolledAt)}
               </ThemedText>

@@ -3,60 +3,56 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { Activity, ActivityLocation, LogEntry, TriggerSource } from '@/lib/types';
+import {
+  createActivity,
+  STARTER_ACTIVITIES,
+  upgradeLibrary,
+  type ActivityInput,
+} from '@/lib/library';
+import { addPause } from '@/lib/pauses';
+import type { Suggestion } from '@/lib/roll';
+import type {
+  Activity,
+  LogEntry,
+  PausedSource,
+  PauseEntry,
+  PauseOutcome,
+  TriggerSource,
+} from '@/lib/types';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-
-const seed = (name: string, emoji: string, location: ActivityLocation): Activity => ({
-  id: newId(),
-  name,
-  emoji,
-  location,
-  archived: false,
-  createdAt: Date.now(),
-});
-
-const SEED_ACTIVITIES: Activity[] = [
-  seed('Play drums', '🥁', 'home'),
-  seed('Play video games', '🎮', 'home'),
-  seed('Go for a walk', '🚶', 'anywhere'),
-  seed('Read a book', '📖', 'anywhere'),
-];
-
-export type ActivityInput = Pick<Activity, 'name' | 'emoji' | 'location'>;
 
 type DowntimeState = {
   activities: Activity[];
   log: LogEntry[];
-  /** Best guess of whether you're home; set by geofencing later, or manually on the roll screen. */
-  atHome: boolean;
+  pauses: PauseEntry[];
   lastPickId?: string;
 
   addActivity: (input: ActivityInput) => void;
   updateActivity: (id: string, patch: Partial<ActivityInput>) => void;
   setArchived: (id: string, archived: boolean) => void;
-  setAtHome: (atHome: boolean) => void;
+  /** Take something off an activity's "up next" list. */
+  removeUpNext: (id: string, item: string) => void;
 
   /** Commit to a rolled activity. Any activity still in progress counts as skipped. */
-  startActivity: (activityId: string, source: TriggerSource) => void;
-  /** Turn down a rolled activity without doing it. */
-  skipActivity: (activityId: string, source: TriggerSource) => void;
+  startActivity: (suggestion: Suggestion, source: TriggerSource) => void;
   finishEntry: (entryId: string, status: 'done' | 'skipped') => void;
+
+  /** Log that a pause was shown. Returns its id, for setPauseOutcome. */
+  recordPause: (source: PausedSource) => string;
+  setPauseOutcome: (pauseId: string, outcome: PauseOutcome) => void;
 };
 
 export const useDowntime = create<DowntimeState>()(
   persist(
     (set) => ({
-      activities: SEED_ACTIVITIES,
+      activities: STARTER_ACTIVITIES.map((a) => createActivity(a, newId())),
       log: [],
-      atHome: true,
+      pauses: [],
 
       addActivity: (input) =>
         set((s) => ({
-          activities: [
-            ...s.activities,
-            { ...input, id: newId(), archived: false, createdAt: Date.now() },
-          ],
+          activities: [...s.activities, createActivity(input, newId())],
         })),
       updateActivity: (id, patch) =>
         set((s) => ({
@@ -66,49 +62,59 @@ export const useDowntime = create<DowntimeState>()(
         set((s) => ({
           activities: s.activities.map((a) => (a.id === id ? { ...a, archived } : a)),
         })),
-      setAtHome: (atHome) => set({ atHome }),
 
-      startActivity: (activityId, source) =>
+      removeUpNext: (id, item) =>
+        set((s) => ({
+          activities: s.activities.map((a) =>
+            a.id === id ? { ...a, upNext: a.upNext.filter((i) => i !== item) } : a,
+          ),
+        })),
+
+      startActivity: ({ activity, pick }, source) =>
         set((s) => {
+          const activityId = activity.id;
           const now = Date.now();
           const closed = s.log.map((e) =>
             e.status === 'started' ? { ...e, status: 'skipped' as const, completedAt: now } : e,
           );
           return {
             lastPickId: activityId,
-            log: [{ id: newId(), activityId, source, rolledAt: now, status: 'started' }, ...closed],
+            log: [
+              { id: newId(), activityId, pick, source, rolledAt: now, status: 'started' },
+              ...closed,
+            ],
           };
         }),
-      skipActivity: (activityId, source) =>
-        set((s) => ({
-          lastPickId: activityId,
-          log: [
-            {
-              id: newId(),
-              activityId,
-              source,
-              rolledAt: Date.now(),
-              status: 'skipped',
-              completedAt: Date.now(),
-            },
-            ...s.log,
-          ],
-        })),
       finishEntry: (entryId, status) =>
         set((s) => ({
-          log: s.log.map((e) =>
-            e.id === entryId ? { ...e, status, completedAt: Date.now() } : e,
-          ),
+          log: s.log.map((e) => (e.id === entryId ? { ...e, status, completedAt: Date.now() } : e)),
+        })),
+
+      recordPause: (source) => {
+        const id = newId();
+        set((s) => ({
+          pauses: addPause(s.pauses, { id, source, at: Date.now(), outcome: 'ignored' }),
+        }));
+        return id;
+      },
+      setPauseOutcome: (pauseId, outcome) =>
+        set((s) => ({
+          pauses: s.pauses.map((p) => (p.id === pauseId ? { ...p, outcome } : p)),
         })),
     }),
     {
       name: 'downtime-store',
-      version: 1,
+      version: 2,
+      migrate: (saved, version) => {
+        const state = saved as DowntimeState;
+        if (version >= 2) return state;
+        return { ...state, pauses: [], activities: upgradeLibrary(state.activities, newId) };
+      },
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         activities: s.activities,
         log: s.log,
-        atHome: s.atHome,
+        pauses: s.pauses,
         lastPickId: s.lastPickId,
       }),
     },

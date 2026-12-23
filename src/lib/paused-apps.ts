@@ -1,10 +1,10 @@
-import type { TriggerSource } from './types';
+import type { PausedSource, TriggerSource } from './types';
 
 /** How long "Scroll anyway" lets you back in without another pause. */
 export const PASS_MINUTES = 10;
 
 export type PausedApp = {
-  source: Extract<TriggerSource, 'instagram' | 'tiktok'>;
+  source: PausedSource;
   name: string;
   /** Links that open the app, tried in order. */
   urls: readonly string[];

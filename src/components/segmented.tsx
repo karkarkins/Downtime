@@ -9,10 +9,12 @@ type Option<T extends string> = { value: T; label: string };
 export function Segmented<T extends string>({
   options,
   value,
+  disabled,
   onChange,
 }: {
-  options: Option<T>[];
+  options: readonly Option<T>[];
   value: T;
+  disabled?: boolean;
   onChange: (value: T) => void;
 }) {
   const theme = useTheme();
@@ -24,7 +26,8 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, disabled }}
+            disabled={disabled}
             onPress={() => onChange(o.value)}
             style={[styles.option, selected && { backgroundColor: theme.background }]}>
             <ThemedText type="smallBold" themeColor={selected ? 'text' : 'textSecondary'}>
