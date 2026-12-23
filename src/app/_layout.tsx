@@ -2,11 +2,13 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
 import { usePauseRequests } from '@/hooks/use-pause-requests';
+import { useReminderTaps } from '@/hooks/use-reminder-taps';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   usePauseRequests();
+  useReminderTaps();
   useWidgetSync();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>

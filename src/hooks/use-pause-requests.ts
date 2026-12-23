@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { showPause } from '@/lib/show-pause';
 import DowntimePause from '../../modules/downtime-pause';
 
 /** Shows the pause screen when the Shortcuts automation asks for one. */
@@ -12,10 +12,7 @@ export function usePauseRequests() {
 
     const showPending = () => {
       const source = native.takePendingPause();
-      if (!source) return;
-      // Close whatever was open, so "Not now" never lands on a half-finished screen.
-      if (router.canDismiss()) router.dismissAll();
-      router.push({ pathname: '/nudge', params: { source } });
+      if (source) showPause(source);
     };
 
     // The request can come before this code has loaded, so also look on launch and on return.

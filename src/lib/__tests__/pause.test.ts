@@ -1,8 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { openFirst, pausedApp } from '../paused-apps';
+import { addPause, weeklyPauses } from '../pauses';
 import { parseSource } from '../roll';
-import type { Activity } from '../types';
+import type { Activity, PauseEntry } from '../types';
 import { widgetTimeline } from '../widget-ideas';
 
 describe('pausedApp', () => {
@@ -36,6 +37,10 @@ describe('widgetTimeline', () => {
     name: id,
     emoji: '✨',
     location: 'home',
+    minutes: 30,
+    energy: 'medium',
+    firstStep: '',
+    upNext: [],
     archived,
     createdAt: 0,
   });
@@ -49,5 +54,38 @@ describe('widgetTimeline', () => {
 
   it('is empty for an empty library', () => {
     expect(widgetTimeline([], 0)).toEqual([]);
+  });
+});
+
+describe('pause history', () => {
+  const pause = (id: string, at: number, outcome: PauseEntry['outcome']): PauseEntry => ({
+    id,
+    source: 'instagram',
+    at,
+    outcome,
+  });
+  const DAY = 24 * 3_600_000;
+
+  it('counts the last seven days and which ended in something else', () => {
+    const now = 100 * DAY;
+    const pauses = [
+      pause('a', now - DAY, 'started'),
+      pause('b', now - 2 * DAY, 'left'),
+      pause('c', now - 3 * DAY, 'scrolled'),
+      pause('d', now - 4 * DAY, 'ignored'),
+      pause('e', now - 8 * DAY, 'started'),
+    ];
+    expect(weeklyPauses(pauses, now)).toEqual({ total: 4, away: 2 });
+  });
+
+  it('counts bouncing straight back as one pause', () => {
+    const first = pause('a', 0, 'ignored');
+    const ids = (list: PauseEntry[]) => list.map((p) => p.id);
+    expect(ids(addPause([first], pause('b', 30_000, 'ignored')))).toEqual(['b']);
+    expect(ids(addPause([first], pause('b', 90_000, 'ignored')))).toEqual(['b', 'a']);
+    expect(ids(addPause([pause('a', 0, 'left')], pause('b', 30_000, 'ignored')))).toEqual([
+      'b',
+      'a',
+    ]);
   });
 });
