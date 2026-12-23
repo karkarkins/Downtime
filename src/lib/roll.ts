@@ -1,6 +1,12 @@
 import type { Activity, TriggerSource } from './types';
 
-const SOURCES: readonly TriggerSource[] = ['manual', 'leaving-work', 'arrived-home', 'tiktok'];
+const SOURCES: readonly TriggerSource[] = [
+  'manual',
+  'leaving-work',
+  'arrived-home',
+  'instagram',
+  'tiktok',
+];
 
 export function parseSource(value: unknown): TriggerSource {
   return SOURCES.includes(value as TriggerSource) ? (value as TriggerSource) : 'manual';

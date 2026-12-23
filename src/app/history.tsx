@@ -17,6 +17,7 @@ const SOURCE_LABEL: Record<TriggerSource, string> = {
   manual: 'rolled',
   'leaving-work': 'after work',
   'arrived-home': 'got home',
+  instagram: 'instead of Instagram',
   tiktok: 'instead of TikTok',
 };
 

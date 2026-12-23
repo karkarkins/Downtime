@@ -10,7 +10,7 @@ export type Activity = {
 };
 
 /** What prompted a roll. */
-export type TriggerSource = 'manual' | 'leaving-work' | 'arrived-home' | 'tiktok';
+export type TriggerSource = 'manual' | 'leaving-work' | 'arrived-home' | 'instagram' | 'tiktok';
 
 export type LogStatus = 'started' | 'done' | 'skipped';
 

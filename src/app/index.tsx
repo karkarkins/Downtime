@@ -66,6 +66,8 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <Button title="Pause setup" variant="plain" onPress={() => router.push('/pause-setup')} />
+
       {recentDone.length > 0 && (
         <View style={styles.recent}>
           <ThemedText type="smallBold" themeColor="textSecondary">

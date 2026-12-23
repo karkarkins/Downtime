@@ -28,6 +28,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-no-push-entitlement.js",
       [
         "expo-splash-screen",
         {
@@ -44,8 +45,28 @@
           "isIosBackgroundLocationEnabled": true
         }
       ],
-      "./plugins/with-no-push-entitlement.js",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.karai.downtime.widgets",
+          "groupIdentifier": "group.com.karai.downtime",
+          "widgets": [
+            {
+              "name": "NextIdea",
+              "displayName": "Next idea",
+              "description": "One thing from your library to do instead of scrolling.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "./plugins/with-pause-intent.js"
     ],
     "experiments": {
       "typedRoutes": true,
